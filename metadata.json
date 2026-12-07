@@ -1,0 +1,6 @@
+{
+  "name": "Mizan Workspace",
+  "description": "Bilingual Arabic and English project operations workspace with dynamic RTL/LTR switching and live localization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
