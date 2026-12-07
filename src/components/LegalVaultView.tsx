@@ -7,6 +7,7 @@ import {
   ExternalLink,
   FileText,
   Plus,
+  RefreshCw,
   Scale,
   Trash2,
   X,
@@ -14,6 +15,7 @@ import {
 import {useLanguage} from '../context/LanguageContext';
 import {useWorkspace} from '../context/WorkspaceContext';
 import {ENTERPRISE_MIGRATION_SQL} from '../data/enterpriseMigrationSql';
+import {SUPABASE_URL} from '../lib/supabase';
 
 function downloadSqlFile() {
   const blob = new Blob([ENTERPRISE_MIGRATION_SQL], {type: 'text/sql;charset=utf-8;'});
@@ -35,6 +37,7 @@ export function LegalVaultView() {
     profiles,
     schemaGaps,
     can,
+    refreshAll,
     updateContractLegal,
     saveLegalDocument,
     deleteLegalDocument,
@@ -144,12 +147,25 @@ export function LegalVaultView() {
       {missingLegal && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs font-medium text-amber-900">
-              {language === 'ar'
-                ? 'أرشيف المستندات القانونية يحتاج تشغيل سكريبت الترقية (SQL) مرة واحدة في Supabase.'
-                : 'Run the SQL upgrade script once in Supabase to activate the Legal Document Vault.'}
-            </p>
-            <div className="flex shrink-0 items-center gap-2">
+            <div>
+              <p className="text-xs font-medium text-amber-900">
+                {language === 'ar'
+                  ? 'أرشيف المستندات القانونية يحتاج تشغيل سكريبت الترقية (SQL) مرة واحدة في Supabase.'
+                  : 'Run the SQL upgrade script once in Supabase to activate the Legal Document Vault.'}
+              </p>
+              <p className="mt-1 text-[11px] text-amber-800 dir-ltr text-start">
+                Connected Supabase: {SUPABASE_URL.replace('https://', '')}
+              </p>
+            </div>
+            <div className="flex flex-wrap shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => refreshAll()}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>{language === 'ar' ? 'إعادة الفحص' : 'Re-check DB'}</span>
+              </button>
               <button
                 type="button"
                 onClick={handleCopySql}

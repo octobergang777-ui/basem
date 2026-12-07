@@ -16,6 +16,7 @@ import {
 import {useLanguage} from '../context/LanguageContext';
 import {useWorkspace} from '../context/WorkspaceContext';
 import {ENTERPRISE_MIGRATION_SQL} from '../data/enterpriseMigrationSql';
+import {SUPABASE_URL} from '../lib/supabase';
 
 function downloadSqlFile() {
   const blob = new Blob([ENTERPRISE_MIGRATION_SQL], {type: 'text/sql;charset=utf-8;'});
@@ -31,6 +32,7 @@ export function AccountingView() {
   const {language, t, formatMoney, formatDate, formatNumber} = useLanguage();
   const {
     can,
+    refreshAll,
     schemaGaps,
     installments,
     commissions,
@@ -435,11 +437,22 @@ export function AccountingView() {
               </h2>
               <p className="mt-1 text-xs text-amber-800">
                 {language === 'ar'
-                  ? 'لتفعيل الأقساط والعمولات والخزينة، شغّل ملف الترقية (RUN_ONCE_BS_TRADE_ENTERPRISE.sql) مرة واحدة في Supabase SQL Editor ثم أعد التحميل.'
+                  ? 'لتفعيل الأقساط والعمولات والخزينة، شغّل ملف الترقية (RUN_ONCE_BS_TRADE_ENTERPRISE.sql) مرة واحدة في Supabase SQL Editor ثم أعد الفحص.'
                   : 'Run the one-time SQL upgrade script in your Supabase SQL Editor to enable installments, commissions, and treasury.'}
               </p>
+              <p className="mt-1 text-[11px] text-amber-800 dir-ltr text-start">
+                Connected Supabase: {SUPABASE_URL.replace('https://', '')}
+              </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex flex-wrap shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => refreshAll()}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>{language === 'ar' ? 'إعادة الفحص' : 'Re-check DB'}</span>
+              </button>
               <button
                 type="button"
                 onClick={handleCopySql}

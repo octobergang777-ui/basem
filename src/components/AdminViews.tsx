@@ -6,6 +6,7 @@ import {
   Download,
   Edit3,
   Plus,
+  RefreshCw,
   ShieldCheck,
   UserPlus,
   X,
@@ -13,6 +14,7 @@ import {
 import {useLanguage} from '../context/LanguageContext';
 import {useWorkspace} from '../context/WorkspaceContext';
 import {ENTERPRISE_MIGRATION_SQL} from '../data/enterpriseMigrationSql';
+import {SUPABASE_URL} from '../lib/supabase';
 import {
   DEPARTMENTS,
   JOB_GRADES,
@@ -569,7 +571,7 @@ export function AuditLogView() {
 
 export function SettingsUpgradeView() {
   const {language, t} = useLanguage();
-  const {branding, schemaGaps, can, saveBranding} = useWorkspace();
+  const {branding, schemaGaps, can, refreshAll, saveBranding} = useWorkspace();
 
   const [name, setName] = useState(branding.name);
   const [logoUrl, setLogoUrl] = useState(branding.logoUrl);
@@ -684,10 +686,21 @@ export function SettingsUpgradeView() {
                     ? `بانتظار التشغيل لمرة واحدة في Supabase SQL Editor لتفعيل: ${schemaGaps.join(' · ')}`
                     : `Pending one-time execution in Supabase SQL Editor for: ${schemaGaps.join(', ')}`}
               </p>
+              <p className="mt-1 text-[11px] text-slate-400 dir-ltr text-start">
+                Connected Supabase: {SUPABASE_URL.replace('https://', '')}
+              </p>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => refreshAll()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>{language === 'ar' ? 'إعادة الفحص' : 'Re-check DB'}</span>
+            </button>
             <button
               type="button"
               onClick={handleCopySql}
