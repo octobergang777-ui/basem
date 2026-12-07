@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState, type ReactNode} from 'react';
+import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {
   BarChart3,
   Bell,
@@ -40,8 +40,8 @@ import {PreferencesView} from './components/PreferencesView';
 import {ReportsView} from './components/ReportsView';
 import {RoiCalculatorView} from './components/RoiCalculatorView';
 import {SmartMatcherView} from './components/SmartMatcherView';
-import {LanguageProvider, useLanguage} from './context/LanguageContext';
-import {useWorkspace, WorkspaceProvider} from './context/WorkspaceContext';
+import {useLanguage} from './context/LanguageContext';
+import {useWorkspace} from './context/WorkspaceContext';
 import type {WorkspaceTab} from './types/estate';
 import {getDepartmentLabel, getGradeLabel} from './utils/orgHierarchy';
 
@@ -75,10 +75,22 @@ function WorkspaceShell() {
   const [globalQuery, setGlobalQuery] = useState('');
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [newClientSignal, setNewClientSignal] = useState(0);
+  const notifContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     document.title = `${branding.name} — Enterprise CRM`;
   }, [branding.name]);
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (notifContainerRef.current && !notifContainerRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [notifOpen]);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.read).length + visibleEscalations.length,
@@ -286,15 +298,17 @@ function WorkspaceShell() {
   const navigate = (nextTab: WorkspaceTab) => {
     setTab(nextTab);
     setMobileNavOpen(false);
+    setNotifOpen(false);
   };
 
   const openClient = (clientId: string) => {
     setSelectedClientId(clientId);
     setTab('clients');
     setNotifOpen(false);
+    setMobileNavOpen(false);
   };
 
-  const SidebarContent = () => (
+  const sidebarMarkup = (
     <div className="flex h-full flex-col justify-between bg-white">
       <div className="overflow-y-auto p-4">
         {/* Brand */}
@@ -338,7 +352,7 @@ function WorkspaceShell() {
                         key={item.id}
                         type="button"
                         onClick={() => navigate(item.id)}
-                        className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                        className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                           active
                             ? 'bg-blue-50 text-blue-700 font-semibold'
                             : 'text-slate-700 hover:bg-slate-50'
@@ -367,7 +381,7 @@ function WorkspaceShell() {
         <button
           type="button"
           onClick={signOut}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           <LogOut className="h-3.5 w-3.5" />
           <span>{t.nav.signOut}</span>
@@ -380,26 +394,24 @@ function WorkspaceShell() {
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       {/* Desktop Sidebar */}
       <aside className="no-print hidden w-64 shrink-0 border-e border-slate-200 bg-white lg:block">
-        <div className="sticky top-0 h-screen">
-          <SidebarContent />
-        </div>
+        <div className="sticky top-0 h-screen">{sidebarMarkup}</div>
       </aside>
 
       {/* Mobile Drawer */}
       {mobileNavOpen && (
         <div className="no-print fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-72 border-e border-slate-200 bg-white shadow-2xl">
+          <div className="flex h-full w-72 flex-col border-e border-slate-200 bg-white shadow-2xl">
             <div className="flex justify-end p-2">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
                 aria-label={t.topbar.closeMenu}
-                className="rounded-lg p-2 text-slate-500"
+                className="cursor-pointer rounded-lg p-2 text-slate-500"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <SidebarContent />
+            <div className="min-h-0 flex-1 overflow-y-auto">{sidebarMarkup}</div>
           </div>
           <div
             className="flex-1 bg-slate-900/40"
@@ -464,12 +476,12 @@ function WorkspaceShell() {
             )}
 
             {/* Notifications & Overdue Escalations */}
-            <div className="relative">
+            <div className="relative" ref={notifContainerRef}>
               <button
                 type="button"
                 onClick={() => setNotifOpen((v) => !v)}
                 aria-label={t.topbar.notificationsTitle}
-                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
@@ -594,13 +606,7 @@ function WorkspaceShell() {
 }
 
 export function App() {
-  return (
-    <LanguageProvider>
-      <WorkspaceProvider>
-        <WorkspaceShell />
-      </WorkspaceProvider>
-    </LanguageProvider>
-  );
+  return <WorkspaceShell />;
 }
 
 export default App;

@@ -499,4 +499,7 @@ create policy acc_chk_all on public.accounting_checks for all to authenticated u
 alter table public.legal_documents enable row level security;
 drop policy if exists legal_doc_all on public.legal_documents;
 create policy legal_doc_all on public.legal_documents for all to authenticated using (true) with check (true);
+
+-- 12) Force Supabase PostgREST API to reload schema cache immediately
+NOTIFY pgrst, 'reload schema';
 `;

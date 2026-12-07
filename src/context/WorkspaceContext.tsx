@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -315,6 +316,9 @@ export function WorkspaceProvider({children}: {children: ReactNode}) {
   const [legalDocs, setLegalDocs] = useState<LegalDocumentRow[]>([]);
 
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const meRef = useRef<ProfileRow | null>(null);
+  meRef.current = me;
+  const loadedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowTick(Date.now()), 30000);
@@ -387,7 +391,7 @@ export function WorkspaceProvider({children}: {children: ReactNode}) {
   }, []);
 
   const loadAll = useCallback(async (currentMe?: ProfileRow | null) => {
-    const activeProfile = currentMe ?? me;
+    const activeProfile = currentMe ?? meRef.current;
     if (!activeProfile) return;
     setDataLoading(true);
     const gaps: string[] = [];
@@ -540,16 +544,17 @@ export function WorkspaceProvider({children}: {children: ReactNode}) {
     } finally {
       setDataLoading(false);
     }
-  }, [me]);
+  }, []);
 
   // Initial auth bootstrap
   useEffect(() => {
     let mounted = true;
     loadBrandingOnly();
 
-    const handleUser = async (user: User | null) => {
+    const handleUser = async (user: User | null, forceReload = false) => {
       if (!mounted) return;
       if (!user) {
+        loadedUserIdRef.current = null;
         setAuthUser(null);
         setMe(null);
         setAuthLoading(false);
@@ -557,6 +562,12 @@ export function WorkspaceProvider({children}: {children: ReactNode}) {
       }
 
       setAuthUser(user);
+      // Avoid redundant 22-table reloads on TOKEN_REFRESHED or duplicate INITIAL_SESSION for same user
+      if (!forceReload && loadedUserIdRef.current === user.id && meRef.current) {
+        setAuthLoading(false);
+        return;
+      }
+
       const prof = await loadProfileForUser(user);
       if (!mounted) return;
       if (!prof) {
@@ -567,12 +578,14 @@ export function WorkspaceProvider({children}: {children: ReactNode}) {
       }
       if (prof.active === false) {
         await supabase.auth.signOut();
+        loadedUserIdRef.current = null;
         setAuthError('inactive');
         setAuthUser(null);
         setMe(null);
         setAuthLoading(false);
         return;
       }
+      loadedUserIdRef.current = user.id;
       setAuthError(null);
       setMe(prof);
       setAuthLoading(false);
@@ -580,11 +593,19 @@ export function WorkspaceProvider({children}: {children: ReactNode}) {
     };
 
     supabase.auth.getSession().then(({data}) => {
-      handleUser(data.session?.user ?? null);
+      handleUser(data.session?.user ?? null, false);
     });
 
-    const {data: listener} = supabase.auth.onAuthStateChange((_event, session) => {
-      handleUser(session?.user ?? null);
+    const {data: listener} = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        handleUser(null, true);
+        return;
+      }
+      if (event === 'TOKEN_REFRESHED') {
+        if (session?.user) setAuthUser(session.user);
+        return;
+      }
+      handleUser(session?.user ?? null, false);
     });
 
     return () => {
@@ -1576,7 +1597,7 @@ export function WorkspaceProvider({children}: {children: ReactNode}) {
         return {
           ok: false,
           error:
-            'تم حفظ البيانات الأساسية فقط. يرجى تشغيل سكريبت الترقية (SQL) لتفعيل حقول الهيكل الوظيفي والموارد البشرية.',
+            `تم حفظ البيانات الأساسية فقط (${getErrMsg(res.error)}). لو نفّذت الـ SQL بالفعل، شغّل: NOTIFY pgrst, 'reload schema'; ثم اعمل تحديث للصفحة.`,
         };
       }
 
@@ -1584,6 +1605,7 @@ export function WorkspaceProvider({children}: {children: ReactNode}) {
       const saved = res.data as ProfileRow;
       setProfiles((prev) => prev.map((p) => (p.id === userId ? saved : p)));
       if (me?.id === userId) setMe(saved);
+      setSchemaGaps((prev) => prev.filter((g) => g !== 'profiles_hr_columns'));
       await logAudit('hr.update_employee', 'profile', userId, `تحديث ملف الموظف: ${saved.name}`);
       return {ok: true, data: saved};
     },

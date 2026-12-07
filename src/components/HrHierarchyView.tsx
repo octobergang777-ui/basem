@@ -12,6 +12,7 @@ import {
   Download,
   Edit3,
   Network,
+  RefreshCw,
   Target,
   Users,
   X,
@@ -56,6 +57,7 @@ export function HrHierarchyView() {
     payroll,
     schemaGaps,
     can,
+    refreshAll,
     updateEmployeeProfile,
     checkInAttendance,
     checkOutAttendance,
@@ -429,16 +431,24 @@ export function HrHierarchyView() {
             <div>
               <h2 className="text-sm font-bold text-amber-900">
                 {language === 'ar'
-                  ? 'حقول الهيكل التنظيمي وجداول الموارد البشرية تحتاج ترقية SQL'
-                  : 'HR tables & Org Hierarchy columns require one-time SQL upgrade'}
+                  ? 'حقول الهيكل التنظيمي وجداول الموارد البشرية تحتاج ترقية SQL أو تحديث الكاش'
+                  : 'HR tables & Org Hierarchy columns require SQL upgrade or schema refresh'}
               </h2>
               <p className="mt-1 text-xs text-amber-800">
                 {language === 'ar'
-                  ? 'قم بتنزيل وتشغيل سكريبت RUN_ONCE_BS_TRADE_ENTERPRISE.sql في Supabase SQL Editor لتفعيل التسلسل الوظيفي والحضور والإجازات.'
-                  : 'Run RUN_ONCE_BS_TRADE_ENTERPRISE.sql once in Supabase SQL Editor to enable full employee hierarchy, attendance, and leaves.'}
+                  ? `العناصر الناقصة المكتشفة: ${schemaGaps.filter((g) => g.startsWith('hr_') || g === 'profiles_hr_columns' || g === 'sales_targets').join(' · ')}`
+                  : `Detected missing items: ${schemaGaps.filter((g) => g.startsWith('hr_') || g === 'profiles_hr_columns' || g === 'sales_targets').join(', ')}`}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex flex-wrap shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => refreshAll()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>{language === 'ar' ? 'إعادة الفحص' : 'Re-check DB'}</span>
+              </button>
               <button
                 type="button"
                 onClick={handleCopySql}
